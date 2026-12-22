@@ -2,46 +2,66 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useReset } from "@/lib/api";
+import { Icon, type IconName } from "./icon";
+import { IncidentHost } from "./incident-host";
 
-const LINKS = [
-  { href: "/", label: "事件看板", icon: "M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v13h-4z" },
-  { href: "/alarms", label: "原始告警", icon: "M6 17V11a6 6 0 0112 0v6M4 17h16M10 20h4" },
-  { href: "/parts", label: "零件庫存", icon: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" },
-  { href: "/tech", label: "師傅任務", icon: "M7 3h10v18H7zM11 18h2" },
+const LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/", label: "總覽", icon: "home" },
+  { href: "/incidents", label: "事件看板", icon: "board" },
+  { href: "/alarms", label: "原始告警", icon: "bell" },
+  { href: "/parts", label: "零件庫存", icon: "box" },
+  { href: "/tech", label: "師傅任務", icon: "phone" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const reset = useReset();
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <header className="on-dark panel-grid text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:p-3">
-        <Link href="/" className="flex min-h-11 items-center px-4 text-base font-bold lg:mb-3 lg:px-2 lg:text-lg">案場值班台</Link>
-        <nav aria-label="主要" className="flex px-1 lg:flex-col lg:gap-0.5 lg:px-0">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={path === l.href ? "page" : undefined}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-1 text-sm whitespace-nowrap hover:bg-cell aria-[current]:border-white aria-[current]:font-semibold lg:min-h-9 lg:flex-none lg:justify-start lg:rounded lg:border-0 lg:px-2 lg:aria-[current]:bg-white lg:aria-[current]:text-panel"
-            >
-              <svg aria-hidden viewBox="0 0 24 24" className="hidden size-4 shrink-0 sm:block" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
-                <path d={l.icon} />
-              </svg>
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center justify-between gap-3 border-t border-white/20 px-4 text-xs lg:mt-auto lg:block lg:px-2 lg:pt-3">
-          <p>展示版：資料虛構、AI 為模擬，角色切換不是登入</p>
-          <button type="button" disabled={reset.isPending} onClick={() => reset.mutate(undefined)} className="min-h-11 shrink-0 cursor-pointer font-semibold underline underline-offset-4 disabled:opacity-60 lg:min-h-8">
-            {reset.isError ? "還原失敗，再試一次" : "還原資料"}
-          </button>
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <header className="lg:sticky lg:top-0 lg:h-dvh lg:p-4">
+        <div className="bg-white lg:flex lg:h-full lg:flex-col lg:overflow-y-auto lg:rounded-2xl">
+          <Link href="/" className="flex min-h-12 items-center gap-2 px-4 text-lg font-medium text-brand lg:min-h-18 lg:border-b lg:border-rule lg:px-5 lg:text-xl">
+            <Icon name="bolt" className="size-5 lg:size-6" />案場值班台
+          </Link>
+          <nav aria-label="主要" className="flex lg:mt-4 lg:flex-col lg:gap-1 lg:px-2.5">
+            {LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={path === l.href ? "page" : undefined}
+                className="flex min-h-11 flex-1 items-center justify-center gap-3 border-b-2 border-transparent text-xs whitespace-nowrap hover:bg-tray aria-[current]:border-brand aria-[current]:bg-blush aria-[current]:text-brand lg:flex-none lg:justify-start lg:rounded-lg lg:border-0 lg:px-4 lg:text-sm"
+              >
+                <Icon name={l.icon} className="hidden size-5 lg:block" />
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <DemoCard />
         </div>
       </header>
       {children}
+      {path !== "/tech" && <Suspense><IncidentHost /></Suspense>}
+    </div>
+  );
+}
+
+function DemoCard() {
+  const reset = useReset();
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-rule px-4 py-1 text-xs text-soft lg:m-2.5 lg:mt-auto lg:block lg:rounded-2xl lg:border lg:p-4">
+      <p className="lg:hidden">展示版：資料虛構、AI 為模擬、非登入</p>
+      <div className="hidden lg:block">
+        <p className="text-base text-ink">展示版</p>
+        <ul className="mt-1.5 grid gap-1">
+          <li>案場與告警都是虛構</li>
+          <li>AI 為固定規則模擬</li>
+          <li>角色切換不是登入</li>
+        </ul>
+      </div>
+      <button type="button" disabled={reset.isPending} onClick={() => reset.mutate(undefined)} className="btn-quiet shrink-0 px-3 text-xs lg:mt-3 lg:w-full lg:text-sm">
+        {reset.isError ? "失敗，再試一次" : "還原資料"}
+      </button>
     </div>
   );
 }
@@ -51,7 +71,7 @@ export function PageBar({ title, hint, children }: { title: string; hint?: React
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div>
-        <h1 className="text-xl font-bold">{title}</h1>
+        <h1 className="text-2xl">{title}</h1>
         {hint && <p className="text-sm text-soft">{hint}</p>}
       </div>
       {children}

@@ -8,7 +8,7 @@ import type { Alarm, Incident, PartNeed } from "@/domain/types";
 import { useAction, useShop } from "@/lib/api";
 import { partsSchema, reportNote } from "@/lib/schemas";
 import { AssistPanel } from "./assist-panel";
-import { ImpactText, KindTag, LoadState, Notice, StatusTag, Ticks } from "./ui";
+import { ImpactTag, KindTag, LoadState, Notice, StatusTag, Ticks } from "./ui";
 
 export function TechTasks() {
   const as = technicianOf(useSearchParams().get("as"));
@@ -18,12 +18,12 @@ export function TechTasks() {
   const open = shop.data?.incidents.filter((i) => i.status !== "closed") ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-4">
+    <main className="mx-auto w-full max-w-md px-4 py-4 lg:py-6">
       <label htmlFor="tech" className="text-xs text-soft">展示用：以誰的身分查看</label>
       <select id="tech" className="field mt-1" value={user} onChange={(e) => setPicked(e.target.value)}>
         {TECHNICIANS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
-      <h1 className="mt-5 text-xl font-bold">我的任務</h1>
+      <h1 className="mt-5 text-2xl">我的任務</h1>
       {!shop.data ? (
         <LoadState error={shop.error} onRetry={() => shop.refetch()} label="任務" />
       ) : (
@@ -32,7 +32,7 @@ export function TechTasks() {
             // 狀態改變時重新掛載，讓備料與回報表單從最新資料開始。
             <TaskCard key={`${i.id}-${i.status}`} incident={i} alarms={alarmsOf(shop.data, i.id)} stock={shop.data.stock} user={user} />
           ))}
-          {open.length === 0 && <p className="rounded bg-tray p-4 text-sm">目前沒有任務，派工後會出現在這裡。</p>}
+          {open.length === 0 && <p className="panel text-sm">目前沒有任務，派工後會出現在這裡。</p>}
         </div>
       )}
     </main>
@@ -45,11 +45,11 @@ function TaskCard({ incident, alarms, stock, user }: TaskProps & { alarms: Alarm
   const site = siteOf(incident.siteId);
   const { status } = incident;
   return (
-    <article aria-label={`任務 ${incident.id}`} className="rounded border border-rule p-4">
-      <p className="flex items-center justify-between"><span className="font-mono text-sm text-soft">{incident.id}</span><StatusTag status={status} /></p>
-      <h2 className="mt-1 text-lg font-bold">{site?.name}</h2>
-      <p className="font-semibold">{incidentTitle(incident, alarms)}</p>
-      <p className="mt-1 flex items-center gap-3 text-sm"><Ticks alarms={alarms} /><ImpactText alarms={alarms} /></p>
+    <article aria-label={`任務 ${incident.id}`} className="panel">
+      <p className="flex items-center justify-between"><span className="text-sm text-soft">{incident.id}</span><StatusTag status={status} /></p>
+      <h2 className="mt-1 text-lg font-medium">{site?.name}</h2>
+      <p className="font-medium">{incidentTitle(incident, alarms)}</p>
+      <p className="mt-1 flex items-center gap-3 text-sm"><Ticks alarms={alarms} /><ImpactTag alarms={alarms} /></p>
       <p className="mt-2 text-sm">{site?.address}</p>
       <a href={`tel:${site?.contact}`} className="btn-quiet mt-2 w-full">撥打 {site?.contact}</a>
 
@@ -70,7 +70,7 @@ function Stepper({ name, value, min, max, onChange }: { name: string; value: num
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       <button type="button" aria-label={`${name} 減 1`} className={button} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
-      <output aria-label={`${name} 數量`} className="w-5 text-center font-bold">{value}</output>
+      <output aria-label={`${name} 數量`} className="w-5 text-center font-medium">{value}</output>
       <button type="button" aria-label={`${name} 加 1`} className={button} disabled={value >= max} onClick={() => onChange(value + 1)}>＋</button>
     </span>
   );
@@ -92,19 +92,19 @@ function PrepareForm({ incident, stock, user }: TaskProps) {
 
   return (
     <section className="mt-5">
-      <h3 className="font-bold">這趟要帶什麼？</h3>
+      <h3 className="font-medium">這趟要帶什麼？</h3>
       <p className="text-xs text-soft">先帶出店內備料規則，由你決定要增減。必帶缺料就不能出發。</p>
-      <ul className="mt-2 divide-y divide-steel border-y border-steel">
+      <ul className="mt-2 grid gap-2">
         {parts.map((p) => {
           const line = lineOf(p.sku);
           const name = line?.name ?? p.sku;
           const missing = Math.max(0, p.qty - (line?.available ?? 0));
           return (
-            <li key={p.sku} className="py-3">
+            <li key={p.sku} className="rounded-xl bg-tray px-3 py-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-semibold">{name}</p>
-                  <p className={`text-xs ${missing > 0 && p.kind === "must" ? "font-semibold text-alarm" : "text-soft"}`}>
+                  <p className="font-medium">{name}</p>
+                  <p className={`text-xs ${missing > 0 && p.kind === "must" ? "font-medium text-alarm" : "text-soft"}`}>
                     可用 {line?.available ?? 0}{missing > 0 && `，缺 ${missing}`}
                   </p>
                 </div>
@@ -112,7 +112,7 @@ function PrepareForm({ incident, stock, user }: TaskProps) {
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <button type="button" className="flex min-h-11 cursor-pointer items-center gap-2 text-sm lg:min-h-8" aria-label={`${name} 改成${p.kind === "must" ? "備用" : "必帶"}`} onClick={() => patch(p.sku, { kind: p.kind === "must" ? "spare" : "must" })}>
-                  <KindTag kind={p.kind} /><span className="text-cell">改成{p.kind === "must" ? "備用" : "必帶"}</span>
+                  <KindTag kind={p.kind} /><span className="text-brand">改成{p.kind === "must" ? "備用" : "必帶"}</span>
                 </button>
                 <button type="button" className="link" aria-label={`不帶 ${name}`} onClick={() => setParts(parts.filter((x) => x.sku !== p.sku))}>不帶</button>
               </div>
@@ -161,11 +161,11 @@ function ReportForm({ incident, stock, user }: TaskProps) {
 
   return (
     <section className="mt-5">
-      <h3 className="font-bold">{reporting ? "實際用了幾個？" : "零件已保留，出門前帶齊"}</h3>
-      <ul className="mt-1 divide-y divide-steel border-y border-steel">
+      <h3 className="font-medium">{reporting ? "實際用了幾個？" : "零件已保留，出門前帶齊"}</h3>
+      <ul className="mt-1 grid gap-2">
         {carried.map(([sku, qty]) => (
-          <li key={sku} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
-            <span className="font-semibold">{nameOf(sku)}</span>
+          <li key={sku} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-tray px-3 py-1.5">
+            <span className="font-medium">{nameOf(sku)}</span>
             {reporting ? (
               <Stepper name={nameOf(sku)} value={used[sku]} min={0} max={qty} onChange={(v) => setUsed({ ...used, [sku]: v })} />
             ) : (
@@ -178,7 +178,7 @@ function ReportForm({ incident, stock, user }: TaskProps) {
       {reporting ? (
         <>
           <p className="mt-2 text-xs text-soft">沒用到的零件會退回庫存。</p>
-          <label htmlFor={`note-${incident.id}`} className="mt-3 block text-sm font-semibold">做了什麼處理？</label>
+          <label htmlFor={`note-${incident.id}`} className="mt-3 block text-sm font-medium">做了什麼處理？</label>
           <textarea id={`note-${incident.id}`} rows={3} maxLength={200} className="field mt-1" value={note} aria-invalid={!!error} aria-describedby={error ? `note-error-${incident.id}` : undefined} onChange={(e) => { setNote(e.target.value); setError(""); }} />
           {error && <p id={`note-error-${incident.id}`} role="alert" className="text-sm text-alarm">{error}</p>}
           {act.error && <div className="mt-3"><Notice tone="alarm">{act.error.message}</Notice></div>}

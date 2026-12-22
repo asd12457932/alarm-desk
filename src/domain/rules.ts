@@ -82,15 +82,20 @@ export function mergeReason(incident: Incident, alarms: Alarm[]): string {
   return `${alarms.length} 則告警在 ${minutes} 分鐘內發生，${why}，所以併成一件。`;
 }
 
+/** 同一台設備有多則告警時只算一次。 */
+const kwOf = (alarms: Alarm[]) =>
+  [...new Set(alarms.map((a) => a.deviceId))].reduce((sum, id) => sum + (deviceOf(id)?.kw ?? 0), 0);
+
+export const stoppedKw = (alarms: Alarm[]) =>
+  kwOf(activeAlarms(alarms).filter((a) => a.kind === "stop" || a.kind === "grid"));
+
 export type Impact = { level: "loss" | "unknown" | "watch"; text: string };
 
 /** 通訊中斷不等於停止發電，只能說狀態未知，不能算成損失。 */
 export function impactOf(alarms: Alarm[]): Impact {
   const active = activeAlarms(alarms);
   if (active.length === 0) return { level: "watch", text: "告警已全部恢復" };
-  const kwOf = (list: Alarm[]) =>
-    [...new Set(list.map((a) => a.deviceId))].reduce((sum, id) => sum + (deviceOf(id)?.kw ?? 0), 0);
-  const stopped = kwOf(active.filter((a) => a.kind === "stop" || a.kind === "grid"));
+  const stopped = stoppedKw(active);
   if (stopped > 0) return { level: "loss", text: `停止發電 ${stopped} kW` };
   if (active.some((a) => a.kind === "comm")) return { level: "unknown", text: "發電狀態未知" };
   return { level: "watch", text: `仍在發電，受影響 ${kwOf(active)} kW` };

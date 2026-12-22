@@ -5,11 +5,11 @@ import type { Alarm, IncidentStatus, PartKind } from "@/domain/types";
 
 export function Notice({ tone, children }: { tone: "alarm" | "calm" | "dusk"; children: ReactNode }) {
   const color = {
-    alarm: "border-alarm bg-alarm-bg text-alarm",
+    alarm: "border-alarm bg-blush text-alarm",
     calm: "border-calm bg-calm-bg text-calm",
     dusk: "border-dusk bg-dusk-bg text-dusk",
   }[tone];
-  return <div role={tone === "alarm" ? "alert" : "status"} className={`rounded border px-3 py-2.5 text-sm ${color}`}>{children}</div>;
+  return <div role={tone === "alarm" ? "alert" : "status"} className={`rounded-xl border px-3 py-2.5 text-sm ${color}`}>{children}</div>;
 }
 
 /** 讀取中與讀取失敗的共用畫面。 */
@@ -23,36 +23,42 @@ export function LoadState({ error, onRetry, label }: { error: Error | null; onRe
   );
 }
 
-const STATUS: Record<IncidentStatus, [label: string, className: string]> = {
-  triage: ["待判斷", "bg-alarm-bg text-alarm"],
-  holding: ["先不派人", "bg-dusk-bg text-dusk"],
-  prep: ["待確認備料", "bg-wash text-cell"],
-  short: ["缺料", "bg-alarm-bg text-alarm"],
-  go: ["可出發", "bg-wash text-cell"],
-  verifying: ["待恢復", "bg-dusk-bg text-dusk"],
-  closed: ["已結案", "bg-calm-bg text-calm"],
+const TONE = {
+  pink: "bg-alarm-bg text-alarm",
+  yellow: "bg-dusk-bg text-dusk",
+  orange: "bg-ember-bg text-ember",
+  green: "bg-calm-bg text-calm",
+  blue: "bg-sky-bg text-sky",
+  gray: "bg-steel text-soft",
 };
-export const statusLabel = (status: IncidentStatus) => STATUS[status][0];
+export type Tone = keyof typeof TONE;
 
-const TAG = "rounded px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap";
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[tone]}`}>{children}</span>;
+}
+
+const STATUS: Record<IncidentStatus, [label: string, tone: Tone]> = {
+  triage: ["待判斷", "pink"],
+  holding: ["先不派人", "yellow"],
+  prep: ["待確認備料", "blue"],
+  short: ["缺料", "orange"],
+  go: ["可出發", "green"],
+  verifying: ["待恢復", "yellow"],
+  closed: ["已結案", "gray"],
+};
 
 export function StatusTag({ status }: { status: IncidentStatus }) {
-  const [label, className] = STATUS[status];
-  return <span className={`${TAG} ${className}`}>{label}</span>;
+  const [label, tone] = STATUS[status];
+  return <Pill tone={tone}>{label}</Pill>;
 }
 
 export function KindTag({ kind }: { kind: PartKind }) {
-  return kind === "must" ? (
-    <span className={`${TAG} shrink-0 bg-ink text-white`}>必帶</span>
-  ) : (
-    <span className="shrink-0 rounded border border-edge px-1.5 text-xs leading-5 text-soft">備用</span>
-  );
+  return <Pill tone={kind === "must" ? "blue" : "gray"}>{kind === "must" ? "必帶" : "備用"}</Pill>;
 }
 
-export function ImpactText({ alarms }: { alarms: Alarm[] }) {
+export function ImpactTag({ alarms }: { alarms: Alarm[] }) {
   const impact = impactOf(alarms);
-  const color = { loss: "font-semibold text-alarm", unknown: "font-semibold text-dusk", watch: "text-soft" }[impact.level];
-  return <span className={color}>{impact.text}</span>;
+  return <Pill tone={({ loss: "pink", unknown: "yellow", watch: "gray" } as const)[impact.level]}>{impact.text}</Pill>;
 }
 
 /** 一格代表一則告警：紅色未恢復，綠色空心已恢復。 */
@@ -61,7 +67,7 @@ export function Ticks({ alarms }: { alarms: Alarm[] }) {
   return (
     <span role="img" aria-label={`${alarms.length} 則告警，${cleared} 則已恢復`} className="inline-flex items-center gap-[3px]">
       {alarms.slice(0, 16).map((a) => (
-        <span key={a.id} className={`h-3.5 w-[5px] rounded-[1px] border ${a.clearedAt === null ? "border-alarm bg-alarm" : "border-calm"}`} />
+        <span key={a.id} className={`h-3.5 w-[5px] rounded-full border ${a.clearedAt === null ? "border-alarm bg-alarm" : "border-calm"}`} />
       ))}
     </span>
   );
@@ -75,7 +81,7 @@ export function Avatar({ technicianId }: { technicianId: string | null }) {
       role="img"
       aria-label={name ?? "尚未指派"}
       title={name ?? "尚未指派"}
-      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${name ? "bg-cell text-white" : "border border-dashed border-edge"}`}
+      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-medium ${name ? "bg-steel text-ink" : "border border-dashed border-edge"}`}
     >
       {name?.[0]}
     </span>

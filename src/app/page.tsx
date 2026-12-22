@@ -1,10 +1,5 @@
-import { Suspense } from "react";
-import { Board } from "@/components/board";
+import { Dashboard } from "@/components/dashboard";
 
 export default function Page() {
-  return (
-    <Suspense>
-      <Board />
-    </Suspense>
-  );
+  return <Dashboard />;
 }

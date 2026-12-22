@@ -3,61 +3,70 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-tray: #f1f3f8;
-  --color-steel: #e3e7f0;
-  --color-rule: #d0d6e3;
-  --color-edge: #8590a6;
-  --color-ink: #1b2436;
-  --color-soft: #525d73;
-  /* 單晶矽面板的深藍 */
-  --color-panel: #1c2c56;
-  --color-cell: #2f4a8f;
-  --color-wash: #e4eafa;
-  --color-alarm: #b3261e;
-  --color-alarm-bg: #fce9e7;
-  --color-dusk: #8a5200;
-  --color-dusk-bg: #fdf0d8;
-  --color-calm: #1c7048;
-  --color-calm-bg: #e0f2e8;
-  --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-canvas: #f3f3f4;
+  --color-tray: #f7f7f8;
+  --color-steel: #e9e9eb;
+  --color-rule: #e3e3e6;
+  --color-edge: #8a8a90;
+  --color-ink: #161618;
+  --color-soft: #5d5d64;
+  /* 品牌紅只用在標誌、目前頁面與連結；主要按鈕用墨黑，避免跟告警混淆 */
+  --color-brand: #c5161d;
+  --color-blush: #fdebea;
+  --color-alarm: #b3141b;
+  --color-alarm-bg: #fbd3d3;
+  --color-dusk: #6b4e00;
+  --color-dusk-bg: #fdeba6;
+  --color-ember: #8a4300;
+  --color-ember-bg: #fddcbe;
+  --color-calm: #0f6238;
+  --color-calm-bg: #cfeedc;
+  --color-sky: #1f54ad;
+  --color-sky-bg: #e2ecfd;
+  --font-sans: "Manrope Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-white);
+  background: var(--color-canvas);
   color: var(--color-ink);
   line-height: 1.55;
+  /* Manrope 的空格偏窄，中文夾數字時會黏在一起 */
+  word-spacing: 0.12em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-cell);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
-.on-dark :focus-visible {
-  outline-color: var(--color-white);
+
+@utility page {
+  @apply min-w-0 px-4 py-4 lg:py-6 lg:pr-6 lg:pl-2;
+}
+@utility panel {
+  @apply rounded-2xl bg-white p-4 lg:p-5;
 }
 
-/* 手機維持 44px 觸控高度，桌機用管理系統常見的緊湊高度。 */
+/* 手機維持 44px 觸控高度。 */
 @utility btn {
-  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded px-3.5 text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9;
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-10;
 }
 @utility btn-main {
-  @apply btn bg-cell text-white hover:bg-panel;
+  @apply btn bg-ink text-white hover:bg-soft;
 }
 @utility btn-quiet {
-  @apply btn border border-edge bg-white text-ink hover:bg-tray;
+  @apply btn bg-steel text-ink hover:bg-rule;
 }
 @utility link {
-  @apply inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-cell underline-offset-4 hover:underline disabled:opacity-50 lg:min-h-8;
+  @apply inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-brand underline-offset-4 hover:underline disabled:opacity-50 lg:min-h-8;
 }
 @utility field {
-  @apply min-h-11 w-full rounded border border-edge bg-white px-2.5 py-1.5 text-base aria-invalid:border-alarm lg:min-h-9 lg:text-sm;
+  @apply min-h-11 w-full rounded-xl border border-edge bg-white px-3 py-1.5 text-base aria-invalid:border-alarm lg:min-h-10 lg:text-sm;
 }
 @utility th {
-  @apply px-3 py-2 text-left text-xs font-semibold whitespace-nowrap text-soft;
+  @apply px-3 py-2 text-left text-xs font-normal whitespace-nowrap text-soft;
 }
 @utility td {
-  @apply px-3 py-2 align-middle;
+  @apply px-3 py-2.5 align-middle first:rounded-l-xl last:rounded-r-xl;
 }
 
 /* 階段列：箭頭代表事件往右走。 */
@@ -66,19 +75,19 @@ body {
 }
 .stage:first-child {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  border-radius: 10px 0 0 10px;
 }
 .stage + .stage {
   margin-left: -6px;
 }
 
-/* 面板格線：只用在側欄，讓外框看起來像一片太陽能板。 */
-.panel-grid {
-  background-color: var(--color-panel);
-  background-image: linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 27px 27px;
+/* 變流器格：畫成一小片太陽能板，格線顏色跟著狀態。 */
+.array {
+  background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
+  background-size: 25% 50%;
+  background-position: -1px -1px;
 }
 
 dialog::backdrop {
-  background: rgb(27 36 54 / 0.55);
+  background: rgb(22 22 24 / 0.45);
 }
