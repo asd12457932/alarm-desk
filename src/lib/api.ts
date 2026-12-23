@@ -39,6 +39,11 @@ export const useAction = (id: string, user = DISPATCHER) =>
   useShopMutation((action: Action) =>
     call<{ status: IncidentStatus }>(user, `incidents/${encodeURIComponent(id)}`, action),
   );
+/** 看板拖拉用：同一個 hook 可以對不同事件送動作。 */
+export const useMove = () =>
+  useShopMutation(({ id, action }: { id: string; action: Action }) =>
+    call<{ status: IncidentStatus }>(DISPATCHER, `incidents/${encodeURIComponent(id)}`, action),
+  );
 export const useRestock = () => useShopMutation((sku: string) => call(DISPATCHER, "parts", { sku }));
 export const useSimulate = () => useShopMutation((v: SimulateInput) => call(DISPATCHER, "simulate", v));
 export function useReset() {
