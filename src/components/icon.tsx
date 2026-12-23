@@ -2,6 +2,7 @@ const PATHS = {
   home: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   board: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
   bell: "M6 17v-6a6 6 0 0112 0v6M4 17h16M10 20.5h4",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 001.700 3h10.600a2 2 0 001.700-3l-5-9V3M7.500 15h9",
   box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
   phone: "M7 3h10v18H7zM11 18h2",
   alert: "M12 4l9 16H3zM12 10v5M12 17.5v.5",

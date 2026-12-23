@@ -32,8 +32,8 @@ export function Dashboard() {
   return (
     <main className="page">
       <PageBar title="總覽" hint={`${timeOf(now)} 更新・每 15 秒自動讀取`}>
-        <button type="button" aria-label="模擬一則新告警" className="btn size-11 shrink-0 rounded-full bg-white px-0 active:bg-steel" disabled={simulate.isPending} onClick={() => simulate.mutate({ type: "grid" })}>
-          <Icon name="bell" className="size-5" />
+        <button type="button" aria-label="模擬一則新告警" title="模擬一則新告警（示範用）" className="btn size-11 shrink-0 rounded-full bg-white px-0 active:bg-steel" disabled={simulate.isPending} onClick={() => simulate.mutate({ type: "grid" })}>
+          <Icon name="flask" className="size-5" />
         </button>
       </PageBar>
 
