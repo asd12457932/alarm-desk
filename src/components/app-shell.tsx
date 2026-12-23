@@ -15,6 +15,14 @@ const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/tech", label: "師傅", icon: "phone" },
 ];
 
+/** 目標分頁在目前分頁右邊就往左滑（前進），在左邊就往右滑（返回）。 */
+function navTypes(path: string, href: string): string[] {
+  const from = LINKS.findIndex((l) => l.href === path);
+  const to = LINKS.findIndex((l) => l.href === href);
+  if (from === to) return [];
+  return [from === -1 || to > from ? "nav-forward" : "nav-back"];
+}
+
 /**
  * 手機：頂部標誌＋底部分頁列，單欄。
  * 桌機（lg 以上）：左側固定側欄，內容區放寬成多欄。
@@ -26,7 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SideBar path={path} />
       <div className="mx-auto max-w-app pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:max-w-7xl lg:px-6 lg:pt-6 lg:pb-10">
         <header className="flex h-12 items-center justify-between px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-          <Link href="/" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand">
+          <Link href="/" transitionTypes={navTypes(path, "/")} className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand">
             <Icon name="bolt" className="size-4.5" />案場值班台
           </Link>
           <DemoMenu />
@@ -47,8 +55,8 @@ function useTriageCount() {
 function SideBar({ path }: { path: string }) {
   const triage = useTriageCount();
   return (
-    <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r border-rule bg-white px-3 py-5 lg:flex">
-      <Link href="/" className="flex min-h-11 items-center gap-2 px-3 font-semibold text-brand">
+    <aside className="vt-anchor-side fixed inset-y-0 left-0 z-10 hidden w-60 flex-col border-r border-rule bg-white px-3 py-5 lg:flex">
+      <Link href="/" transitionTypes={navTypes(path, "/")} className="flex min-h-11 items-center gap-2 px-3 font-semibold text-brand">
         <Icon name="bolt" className="size-5" />案場值班台
       </Link>
       <nav aria-label="主要" className="mt-6">
@@ -57,8 +65,9 @@ function SideBar({ path }: { path: string }) {
             <li key={l.href}>
               <Link
                 href={l.href}
+                transitionTypes={navTypes(path, l.href)}
                 aria-current={path === l.href ? "page" : undefined}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-soft hover:bg-tray hover:text-ink aria-[current]:bg-blush aria-[current]:font-semibold aria-[current]:text-brand"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-soft transition-colors duration-150 hover:bg-tray hover:text-ink aria-[current]:bg-blush aria-[current]:font-semibold aria-[current]:text-brand"
               >
                 <Icon name={l.icon} className="size-5" />
                 <span className="flex-1">{l.label}</span>
@@ -80,14 +89,15 @@ function SideBar({ path }: { path: string }) {
 function TabBar({ path }: { path: string }) {
   const triage = useTriageCount();
   return (
-    <nav aria-label="主要" className="fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+    <nav aria-label="主要" className="vt-anchor-tabs fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <ul className="mx-auto grid max-w-app grid-cols-5">
         {LINKS.map((l) => (
           <li key={l.href}>
             <Link
               href={l.href}
+              transitionTypes={navTypes(path, l.href)}
               aria-current={path === l.href ? "page" : undefined}
-              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-soft aria-[current]:font-semibold aria-[current]:text-brand"
+              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-soft transition-colors duration-150 active:scale-95 aria-[current]:font-semibold aria-[current]:text-brand"
             >
               <Icon name={l.icon} className="size-6" />
               {l.label}
@@ -112,7 +122,7 @@ function DemoMenu({ up = false }: { up?: boolean }) {
       <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-1 text-xs text-soft [&::-webkit-details-marker]:hidden">
         <span className="rounded-full bg-steel px-2.5 py-1">展示版</span>
       </summary>
-      <div className={`absolute z-20 ${up ? "bottom-full left-0 mb-1" : "top-full right-0"} w-60 rounded-2xl bg-white p-4 text-xs text-soft shadow-[0_12px_40px_rgb(22_22_24/0.16)]`}>
+      <div className={`popover absolute z-20 ${up ? "bottom-full left-0 mb-1" : "top-full right-0"} w-60 rounded-2xl bg-white p-4 text-xs text-soft shadow-[0_12px_40px_rgb(22_22_24/0.16)]`}>
         <ul className="grid gap-1">
           <li>案場與告警都是虛構</li>
           <li>AI 為固定規則模擬</li>

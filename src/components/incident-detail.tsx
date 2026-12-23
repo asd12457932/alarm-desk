@@ -55,7 +55,11 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
     <dialog
       ref={ref}
       aria-labelledby="incident-title"
-      onClose={onClose}
+      // 關閉時先讓收合動畫播完再卸載；不支援或減少動態時沒有動畫，立刻卸載。
+      onClose={(e) => {
+        const el = e.currentTarget;
+        Promise.all(el.getAnimations().map((a) => a.finished)).then(onClose, onClose);
+      }}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       className="sheet mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-app overflow-y-auto overscroll-contain rounded-t-3xl bg-canvas p-0 text-ink lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-xl lg:rounded-none lg:rounded-l-3xl"
     >

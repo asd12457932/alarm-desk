@@ -17,7 +17,7 @@ export function IncidentCard({ incident, alarms, detailed = false, compact = fal
       type="button"
       onClick={() => openIncident(incident.id)}
       aria-haspopup="dialog"
-      className={`block w-full cursor-pointer rounded-2xl bg-white text-left ${compact ? "p-3" : "p-4"} active:bg-tray lg:hover:ring-1 lg:hover:ring-rule`}
+      className={`block w-full cursor-pointer rounded-2xl bg-white text-left ${compact ? "p-3" : "p-4"} transition-[background-color,box-shadow,scale] duration-150 active:scale-[0.985] active:bg-tray lg:hover:ring-1 lg:hover:ring-rule`}
     >
       <span className="flex items-start gap-3">
         <span className={`size-10 shrink-0 place-items-center rounded-full bg-tray ${compact ? "hidden" : "grid"}`}>

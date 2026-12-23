@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { addTransitionType, startTransition, useState, ViewTransition } from "react";
 import { SITES } from "@/domain/catalog";
 import { activeAlarms, alarmsOf, byUrgency } from "@/domain/rules";
 import type { Incident, IncidentStatus } from "@/domain/types";
@@ -10,6 +10,8 @@ import { type ColumnKey, type Drop, DropDialog, dropFor } from "./board-drop";
 import { PageBar } from "./app-shell";
 import { IncidentCard } from "./incident-card";
 import { LoadState, Notice } from "./ui";
+
+const SLIDE = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "none" };
 
 const COLUMNS: { key: ColumnKey; label: string; status: IncidentStatus[]; empty: string }[] = [
   { key: "triage", label: "待判斷", status: ["triage"], empty: "沒有等待判斷的事件。" },
@@ -36,6 +38,12 @@ export function Board() {
   const [asking, setAsking] = useState<{ incident: Incident; drop: Extract<Drop, { type: "hold" | "assign" }> } | null>(null);
   const [feedback, setFeedback] = useState("");
   const move = useMove();
+  // 切換階段跟切換分頁一樣左右滑，方向跟著階段順序。
+  const pickTab = (i: number) =>
+    startTransition(() => {
+      addTransitionType(i > tab ? "nav-forward" : "nav-back");
+      setTab(i);
+    });
 
   if (!shop.data) {
     return <main className="page"><LoadState error={shop.error} onRetry={() => shop.refetch()} label="事件" /></main>;
@@ -91,8 +99,8 @@ export function Board() {
             key={c.label}
             type="button"
             aria-pressed={tab === i}
-            onClick={() => setTab(i)}
-            className="flex min-h-13 cursor-pointer flex-col items-center justify-center rounded-xl text-xs text-soft aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[0_1px_3px_rgb(22_22_24/0.12)]"
+            onClick={() => i !== tab && pickTab(i)}
+            className="flex min-h-13 cursor-pointer flex-col items-center justify-center rounded-xl text-xs text-soft transition-[background-color,color,box-shadow] duration-200 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[0_1px_3px_rgb(22_22_24/0.12)]"
           >
             {c.label}
             <span className="text-base leading-tight tabular-nums">{inColumn(c).length}</span>
@@ -100,10 +108,12 @@ export function Board() {
         ))}
       </div>
 
-      <section aria-label={column.label} className="mt-4 grid gap-3 lg:hidden">
-        {list.map((x) => <IncidentCard key={x.id} incident={x} alarms={alarmsOf(shop.data, x.id)} />)}
-        {list.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-soft">{column.empty}</p>}
-      </section>
+      <ViewTransition key={tab} enter={SLIDE} exit={SLIDE} default="none">
+        <section aria-label={column.label} className="mt-4 grid gap-3 lg:hidden">
+          {list.map((x) => <IncidentCard key={x.id} incident={x} alarms={alarmsOf(shop.data, x.id)} />)}
+          {list.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-soft">{column.empty}</p>}
+        </section>
+      </ViewTransition>
 
       {/* 桌機：五個階段並排，窄螢幕可左右捲動。卡片可以拖到下一個階段，鍵盤與手機改用事件詳情裡的按鈕。 */}
       <div className="hidden auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2 lg:-mb-8 lg:grid">

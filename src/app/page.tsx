@@ -1,5 +1,6 @@
+import { PageTransition } from "@/components/page-transition";
 import { Dashboard } from "@/components/dashboard";
 
 export default function Page() {
-  return <Dashboard />;
+  return <PageTransition><Dashboard /></PageTransition>;
 }
