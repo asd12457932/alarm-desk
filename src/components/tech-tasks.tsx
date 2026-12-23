@@ -7,6 +7,7 @@ import { alarmsOf, incidentTitle, type StockLine } from "@/domain/rules";
 import type { Alarm, Incident, PartNeed } from "@/domain/types";
 import { useAction, useShop } from "@/lib/api";
 import { partsSchema, reportNote } from "@/lib/schemas";
+import { PageBar } from "./app-shell";
 import { AssistPanel } from "./assist-panel";
 import { ImpactTag, KindTag, LoadState, Notice, StatusTag, Ticks } from "./ui";
 
@@ -18,16 +19,19 @@ export function TechTasks() {
   const open = shop.data?.incidents.filter((i) => i.status !== "closed") ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-4 lg:py-6">
-      <label htmlFor="tech" className="text-xs text-soft">展示用：以誰的身分查看</label>
-      <select id="tech" className="field mt-1" value={user} onChange={(e) => setPicked(e.target.value)}>
-        {TECHNICIANS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select>
-      <h1 className="mt-5 text-2xl">我的任務</h1>
+    <main className="page">
+      <PageBar title="我的任務" hint={`${open.length} 件進行中`}>
+        <label className="shrink-0">
+          <span className="sr-only">展示用：以誰的身分查看</span>
+          <select className="field w-auto border-transparent text-sm" value={user} onChange={(e) => setPicked(e.target.value)}>
+            {TECHNICIANS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+      </PageBar>
       {!shop.data ? (
         <LoadState error={shop.error} onRetry={() => shop.refetch()} label="任務" />
       ) : (
-        <div className="mt-3 grid gap-4">
+        <div className="grid gap-4">
           {open.map((i) => (
             // 狀態改變時重新掛載，讓備料與回報表單從最新資料開始。
             <TaskCard key={`${i.id}-${i.status}`} incident={i} alarms={alarmsOf(shop.data, i.id)} stock={shop.data.stock} user={user} />
@@ -47,8 +51,8 @@ function TaskCard({ incident, alarms, stock, user }: TaskProps & { alarms: Alarm
   return (
     <article aria-label={`任務 ${incident.id}`} className="panel">
       <p className="flex items-center justify-between"><span className="text-sm text-soft">{incident.id}</span><StatusTag status={status} /></p>
-      <h2 className="mt-1 text-lg font-medium">{site?.name}</h2>
-      <p className="font-medium">{incidentTitle(incident, alarms)}</p>
+      <p className="mt-1 text-sm text-soft">{site?.name}</p>
+      <h2 className="text-xl leading-snug font-bold tracking-tight">{incidentTitle(incident, alarms)}</h2>
       <p className="mt-1 flex items-center gap-3 text-sm"><Ticks alarms={alarms} /><ImpactTag alarms={alarms} /></p>
       <p className="mt-2 text-sm">{site?.address}</p>
       <a href={`tel:${site?.contact}`} className="btn-quiet mt-2 w-full">撥打 {site?.contact}</a>
@@ -66,7 +70,7 @@ function TaskCard({ incident, alarms, stock, user }: TaskProps & { alarms: Alarm
 }
 
 function Stepper({ name, value, min, max, onChange }: { name: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
-  const button = "btn-quiet size-11 shrink-0 px-0 text-lg lg:size-9";
+  const button = "btn-quiet size-11 shrink-0 px-0 text-lg";
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       <button type="button" aria-label={`${name} 減 1`} className={button} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
@@ -111,7 +115,7 @@ function PrepareForm({ incident, stock, user }: TaskProps) {
                 <Stepper name={name} value={p.qty} min={1} max={9} onChange={(qty) => patch(p.sku, { qty })} />
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <button type="button" className="flex min-h-11 cursor-pointer items-center gap-2 text-sm lg:min-h-8" aria-label={`${name} 改成${p.kind === "must" ? "備用" : "必帶"}`} onClick={() => patch(p.sku, { kind: p.kind === "must" ? "spare" : "must" })}>
+                <button type="button" className="flex min-h-11 cursor-pointer items-center gap-2 text-sm" aria-label={`${name} 改成${p.kind === "must" ? "備用" : "必帶"}`} onClick={() => patch(p.sku, { kind: p.kind === "must" ? "spare" : "must" })}>
                   <KindTag kind={p.kind} /><span className="text-brand">改成{p.kind === "must" ? "備用" : "必帶"}</span>
                 </button>
                 <button type="button" className="link" aria-label={`不帶 ${name}`} onClick={() => setParts(parts.filter((x) => x.sku !== p.sku))}>不帶</button>

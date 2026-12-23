@@ -37,7 +37,11 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
 
   // 原生 dialog 會處理焦點、Esc 與背景不可操作。
   useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
+    if (ref.current && !ref.current.open) {
+      ref.current.showModal();
+      // 焦點放在標題，讀屏會先念事件名稱，也不會一打開就框住關閉鈕。
+      ref.current.querySelector<HTMLElement>("#incident-title")?.focus();
+    }
   }, []);
 
   const facts = [
@@ -53,25 +57,32 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
       aria-labelledby="incident-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-white text-ink sm:m-auto sm:h-fit sm:max-h-[92dvh] sm:max-w-5xl sm:rounded-3xl"
+      className="sheet mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-app overflow-y-auto overscroll-contain rounded-t-3xl bg-canvas p-0 text-ink"
     >
-      <div className="p-4 sm:p-6">
+      <div className="sticky top-0 z-10 bg-canvas/90 px-4 pt-2 backdrop-blur-md">
+        <span aria-hidden className="mx-auto block h-1.5 w-10 rounded-full bg-rule" />
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm"><span className="text-soft">{incident.id}</span><StatusTag status={incident.status} /></p>
-          <button type="button" aria-label="關閉事件" className="btn -mr-2 px-2 hover:bg-tray" onClick={() => ref.current?.close()}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-5" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <p className="flex items-center gap-2 text-sm"><span className="text-soft tabular-nums">{incident.id}</span><StatusTag status={incident.status} /></p>
+          <button type="button" aria-label="關閉事件" className="btn -mr-1.5 size-11 rounded-full px-0 active:bg-steel" onClick={() => ref.current?.close()}>
+            <span className="grid size-8 place-items-center rounded-full bg-steel">
+              <svg aria-hidden viewBox="0 0 24 24" className="size-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M7 7l10 10M17 7L7 17" /></svg>
+            </span>
           </button>
         </div>
-        <h2 id="incident-title" className="text-2xl break-words">{site?.name}　{incidentTitle(incident, alarms)}</h2>
-        <p className="mt-1.5"><ImpactTag alarms={alarms} /></p>
+      </div>
 
-        <ol aria-label="處理階段" className={`mt-3 flex ${remote ? "max-w-md" : "max-w-2xl"}`}>
+      <div className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <p className="text-sm text-soft">{site?.name}</p>
+        <h2 id="incident-title" tabIndex={-1} className="outline-none text-2xl leading-tight font-bold tracking-tight break-words">{incidentTitle(incident, alarms)}</h2>
+        <p className="mt-2"><ImpactTag alarms={alarms} /></p>
+
+        <ol aria-label="處理階段" className="mt-4 flex">
           {path.map((s, i) => (
             <li
               key={s.label}
               aria-current={i === current ? "step" : undefined}
               className={`stage flex-1 py-1.5 pl-2 text-center text-xs font-medium ${
-                i === current ? "bg-ink text-white" : i < current ? "bg-blush text-brand" : "bg-tray text-soft"
+                i === current ? "bg-ink text-white" : i < current ? "bg-blush text-brand" : "bg-steel text-soft"
               }`}
             >
               {s.label}
@@ -79,47 +90,48 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
           ))}
         </ol>
 
-        <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="grid min-w-0 content-start gap-5">
-            <section>
-              <h3 className="text-sm font-medium">告警時間軸</h3>
-              <p className="text-xs text-soft">{mergeReason(incident, alarms)}</p>
-              <Timeline alarms={alarms} now={now} />
-            </section>
+        <div className="mt-5 grid gap-6">
+          <Actions key={incident.status} incident={incident} alarms={alarms} />
 
-            {incident.status !== "closed" && <AssistPanel incidentId={incident.id} user={DISPATCHER} />}
+          <section>
+            <h3 className="px-1 font-semibold">告警時間軸</h3>
+            <p className="px-1 text-xs text-soft">{mergeReason(incident, alarms)}</p>
+            <Timeline alarms={alarms} now={now} />
+          </section>
 
-            {incident.parts.length > 0 && <PartsStatus incident={incident} stock={stock} />}
+          {incident.status !== "closed" && <AssistPanel incidentId={incident.id} user={DISPATCHER} />}
 
-            <section>
-              <h3 className="text-sm font-medium">處理紀錄</h3>
-              <ol className="mt-1.5 grid gap-1 text-sm">
-                {incident.log.map((l, i) => (
-                  <li key={i} className="grid grid-cols-[3rem_4.5rem_minmax(0,1fr)] gap-2">
-                    <time className="text-soft tabular-nums">{timeOf(l.at)}</time>
-                    <span className="text-soft">{l.who}</span>
-                    <span className="break-words">{l.text}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </div>
+          {incident.parts.length > 0 && <PartsStatus incident={incident} stock={stock} />}
 
-          <div className="order-first min-w-0 md:order-none">
-            <Actions key={incident.status} incident={incident} alarms={alarms} />
-            <dl className="divide-y divide-rule rounded-xl bg-tray px-1 text-sm">
-              <div className="flex items-center gap-3 px-3 py-2">
+          <section>
+            <h3 className="px-1 font-semibold">案場</h3>
+            <dl className="group-list mt-2 text-sm">
+              <div className="row min-h-12">
                 <dt className="w-16 shrink-0 text-soft">師傅</dt>
                 <dd className="flex items-center gap-2">{technician ? <><Avatar technicianId={technician.id} />{technician.name}</> : "尚未指派"}</dd>
               </div>
               {facts.map(([label, value]) => (
-                <div key={label} className="flex gap-3 px-3 py-2">
+                <div key={label} className="row min-h-12">
                   <dt className="w-16 shrink-0 text-soft">{label}</dt>
-                  <dd className="min-w-0 break-words">{value}</dd>
+                  <dd className="min-w-0 break-words">
+                    {label === "現場電話" && value ? <a href={`tel:${value}`} className="link min-h-0">{value}</a> : value}
+                  </dd>
                 </div>
               ))}
             </dl>
-          </div>
+          </section>
+
+          <section>
+            <h3 className="px-1 font-semibold">處理紀錄</h3>
+            <ol className="group-list mt-2 text-sm">
+              {incident.log.map((l, i) => (
+                <li key={i} className="px-4 py-2.5">
+                  <p className="text-xs text-soft"><time className="tabular-nums">{timeOf(l.at)}</time>・{l.who}</p>
+                  <p className="break-words">{l.text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       </div>
     </dialog>
@@ -129,9 +141,9 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
 function PartsStatus({ incident, stock }: { incident: Incident; stock: StockLine[] }) {
   return (
     <section>
-      <h3 className="text-sm font-medium">備料清單</h3>
-      {incident.status === "prep" && <p className="text-xs text-soft">先帶出店內備料規則，由師傅確認後才算數。</p>}
-      <ul className="mt-1.5 divide-y divide-rule rounded-xl bg-tray text-sm">
+      <h3 className="px-1 font-semibold">備料清單</h3>
+      {incident.status === "prep" && <p className="px-1 text-xs text-soft">先帶出店內備料規則，由師傅確認後才算數。</p>}
+      <ul className="group-list mt-2 text-sm">
         {incident.parts.map((p) => {
           const line = stock.find((s) => s.sku === p.sku);
           const missing = incident.status === "short" ? Math.max(0, p.qty - (line?.available ?? 0)) : 0;
@@ -143,7 +155,7 @@ function PartsStatus({ incident, stock }: { incident: Incident; stock: StockLine
                 ? `缺 ${missing}${line?.heldBy.length ? `，${line.heldBy.join("、")} 已保留` : ""}`
                 : `可用 ${line?.available ?? 0}`;
           return (
-            <li key={p.sku} className="flex items-center gap-2 px-3 py-2">
+            <li key={p.sku} className="row min-h-12">
               <KindTag kind={p.kind} />
               <span className="min-w-0 flex-1">{line?.name ?? p.sku} ×{p.qty}</span>
               <span className={missing > 0 && p.kind === "must" ? "font-medium text-alarm" : "text-soft"}>{text}</span>
@@ -155,7 +167,7 @@ function PartsStatus({ incident, stock }: { incident: Incident; stock: StockLine
   );
 }
 
-const BOX = "mb-3 rounded-2xl border p-4 text-sm";
+const BOX = "rounded-2xl bg-white p-4 text-sm";
 
 function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) {
   const act = useAction(incident.id);
@@ -171,7 +183,7 @@ function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) 
 
   const assign = (
     <form
-      className={`${BOX} border-rule`}
+      className={BOX}
       onSubmit={(e) => { e.preventDefault(); act.mutate({ type: "assign", technicianId }); }}
     >
       <label htmlFor="assignee" className="font-medium">需要派人</label>
@@ -200,13 +212,13 @@ function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) 
   );
 
   return (
-    <>
-      {error && <div className="mb-3"><Notice tone="alarm">{error.message}</Notice></div>}
+    <div className="grid gap-3">
+      {error && <Notice tone="alarm">{error.message}</Notice>}
 
       {status === "triage" && (
         <>
           <form
-            className={`${BOX} border-rule`}
+            className={BOX}
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
@@ -225,10 +237,10 @@ function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) 
         </>
       )}
 
-      {status === "holding" && <><div className={`${BOX} border-dusk`}>{closing}</div>{assign}</>}
+      {status === "holding" && <><div className={`${BOX} ring-2 ring-dusk-bg ring-inset`}>{closing}</div>{assign}</>}
 
       {status === "prep" && (
-        <div className={`${BOX} border-edge`}>
+        <div className={BOX}>
           <p className="font-medium">等{name}確認備料</p>
           <p className="mt-1 text-soft">師傅在手機確認要帶的零件後，才會保留庫存。</p>
           <Link href={`/tech?as=${incident.technicianId}`} className="link">切換到師傅畫面</Link>
@@ -236,7 +248,7 @@ function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) 
       )}
 
       {status === "short" && (
-        <div className={`${BOX} border-alarm`}>
+        <div className={`${BOX} ring-2 ring-alarm-bg ring-inset`}>
           <p className="font-medium text-alarm">必帶零件不足，還不能出發</p>
           <button type="button" className="btn-main mt-2 w-full" disabled={busy} onClick={() => act.mutate({ type: "recheck" })}>
             {busy ? "檢查中…" : "重新檢查庫存"}
@@ -247,19 +259,19 @@ function Actions({ incident, alarms }: { incident: Incident; alarms: Alarm[] }) 
       )}
 
       {status === "go" && (
-        <div className={`${BOX} border-edge`}>
+        <div className={BOX}>
           <p className="font-medium">零件備齊，{name}可以出發</p>
           <Link href={`/tech?as=${incident.technicianId}`} className="link">切換到師傅畫面</Link>
         </div>
       )}
 
       {status === "verifying" && (
-        <div className={`${BOX} border-dusk`}>
+        <div className={`${BOX} ring-2 ring-dusk-bg ring-inset`}>
           <p className="mb-1 font-medium">{name}已回報完工</p>
           {closing}
           {left > 0 && <button type="button" className="btn-quiet mt-1 w-full" disabled={busy} onClick={() => act.mutate({ type: "reopen" })}>沒修好，退回重新判斷</button>}
         </div>
       )}
-    </>
+    </div>
   );
 }

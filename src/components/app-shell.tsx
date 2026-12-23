@@ -3,78 +3,115 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { useReset } from "@/lib/api";
+import { useReset, useShop } from "@/lib/api";
 import { Icon, type IconName } from "./icon";
 import { IncidentHost } from "./incident-host";
 
 const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "總覽", icon: "home" },
-  { href: "/incidents", label: "事件看板", icon: "board" },
-  { href: "/alarms", label: "原始告警", icon: "bell" },
-  { href: "/parts", label: "零件庫存", icon: "box" },
-  { href: "/tech", label: "師傅任務", icon: "phone" },
+  { href: "/incidents", label: "事件", icon: "board" },
+  { href: "/alarms", label: "告警", icon: "bell" },
+  { href: "/parts", label: "庫存", icon: "box" },
+  { href: "/tech", label: "師傅", icon: "phone" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <header className="lg:sticky lg:top-0 lg:h-dvh lg:p-4">
-        <div className="bg-white lg:flex lg:h-full lg:flex-col lg:overflow-y-auto lg:rounded-2xl">
-          <Link href="/" className="flex min-h-12 items-center gap-2 px-4 text-lg font-medium text-brand lg:min-h-18 lg:border-b lg:border-rule lg:px-5 lg:text-xl">
-            <Icon name="bolt" className="size-5 lg:size-6" />案場值班台
-          </Link>
-          <nav aria-label="主要" className="flex lg:mt-4 lg:flex-col lg:gap-1 lg:px-2.5">
-            {LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={path === l.href ? "page" : undefined}
-                className="flex min-h-11 flex-1 items-center justify-center gap-3 border-b-2 border-transparent text-xs whitespace-nowrap hover:bg-tray aria-[current]:border-brand aria-[current]:bg-blush aria-[current]:text-brand lg:flex-none lg:justify-start lg:rounded-lg lg:border-0 lg:px-4 lg:text-sm"
-              >
-                <Icon name={l.icon} className="hidden size-5 lg:block" />
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          <DemoCard />
-        </div>
+    <div className="mx-auto min-h-dvh max-w-app pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
+      <header className="flex h-12 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
+        <Link href="/" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand">
+          <Icon name="bolt" className="size-4.5" />案場值班台
+        </Link>
+        <DemoMenu />
       </header>
       {children}
+      <TabBar path={path} />
       {path !== "/tech" && <Suspense><IncidentHost /></Suspense>}
     </div>
   );
 }
 
-function DemoCard() {
+function TabBar({ path }: { path: string }) {
+  const shop = useShop();
+  const triage = shop.data?.incidents.filter((i) => i.status === "triage").length ?? 0;
+  return (
+    <nav aria-label="主要" className="fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <ul className="mx-auto grid max-w-app grid-cols-5">
+        {LINKS.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              aria-current={path === l.href ? "page" : undefined}
+              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-soft aria-[current]:font-semibold aria-[current]:text-brand"
+            >
+              <Icon name={l.icon} className="size-6" />
+              {l.label}
+              {l.href === "/incidents" && triage > 0 && (
+                <span className="absolute top-1.5 left-1/2 ml-2 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[0.625rem] leading-none font-semibold text-white tabular-nums">
+                  {triage}<span className="sr-only"> 件待判斷</span>
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** 展示版說明收在右上角，不佔畫面。 */
+function DemoMenu() {
   const reset = useReset();
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-rule px-4 py-1 text-xs text-soft lg:m-2.5 lg:mt-auto lg:block lg:rounded-2xl lg:border lg:p-4">
-      <p className="lg:hidden">展示版：資料虛構、AI 為模擬、非登入</p>
-      <div className="hidden lg:block">
-        <p className="text-base text-ink">展示版</p>
-        <ul className="mt-1.5 grid gap-1">
+    <details className="group relative">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-1 text-xs text-soft [&::-webkit-details-marker]:hidden">
+        <span className="rounded-full bg-steel px-2.5 py-1">展示版</span>
+      </summary>
+      <div className="absolute top-full right-0 z-20 w-60 rounded-2xl bg-white p-4 text-xs text-soft shadow-[0_12px_40px_rgb(22_22_24/0.16)]">
+        <ul className="grid gap-1">
           <li>案場與告警都是虛構</li>
           <li>AI 為固定規則模擬</li>
           <li>角色切換不是登入</li>
         </ul>
+        <button type="button" disabled={reset.isPending} onClick={() => reset.mutate(undefined)} className="btn-quiet mt-3 w-full">
+          {reset.isError ? "還原失敗，再試一次" : reset.isPending ? "還原中…" : "還原資料"}
+        </button>
       </div>
-      <button type="button" disabled={reset.isPending} onClick={() => reset.mutate(undefined)} className="btn-quiet shrink-0 px-3 text-xs lg:mt-3 lg:w-full lg:text-sm">
-        {reset.isError ? "失敗，再試一次" : "還原資料"}
-      </button>
+    </details>
+  );
+}
+
+/** 每頁共用的大標題。 */
+export function PageBar({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex items-end justify-between gap-3 pb-4">
+      <div className="min-w-0">
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">{title}</h1>
+        {hint && <p className="mt-0.5 text-sm text-soft">{hint}</p>}
+      </div>
+      {children}
     </div>
   );
 }
 
-/** 每頁共用的標題列。 */
-export function PageBar({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) {
+/** 區塊標題：左邊名稱，右邊數量或補充。 */
+export function Section({ title, aside, id, children }: { title: string; aside?: ReactNode; id: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div>
-        <h1 className="text-2xl">{title}</h1>
-        {hint && <p className="text-sm text-soft">{hint}</p>}
+    <section aria-labelledby={id} className="mt-7">
+      <div className="flex items-baseline justify-between gap-3 px-1 pb-2">
+        <h2 id={id} className="text-lg font-semibold">{title}</h2>
+        {aside && <span className="text-sm text-soft">{aside}</span>}
       </div>
       {children}
-    </div>
+    </section>
+  );
+}
+
+export function Chevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 text-edge" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
   );
 }

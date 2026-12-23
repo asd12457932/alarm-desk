@@ -9,13 +9,13 @@ export function Timeline({ alarms, now }: { alarms: Alarm[]; now: number }) {
   const start = first - Math.max(60_000, (end - first) * 0.06);
   const at = (t: number) => ((t - start) / (end - start)) * 100;
   return (
-    <div className="mt-1.5 rounded-xl bg-tray text-xs">
+    <div className="mt-2 rounded-2xl bg-white text-xs">
       <ul className="py-1.5">
         {alarms.map((a) => {
           const device = deviceOf(a.deviceId);
           const active = a.clearedAt === null;
           return (
-            <li key={a.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-2 px-3 py-1.5">
+            <li key={a.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-2 px-4 py-1.5">
               <span className="truncate">{device?.name} <span className="text-soft">{device?.brand}</span></span>
               <span aria-hidden className="relative h-3 rounded-full bg-steel">
                 <span
@@ -28,7 +28,7 @@ export function Timeline({ alarms, now }: { alarms: Alarm[]; now: number }) {
           );
         })}
       </ul>
-      <p className="flex justify-between border-t border-rule px-3 py-1.5 text-soft">
+      <p className="flex justify-between border-t border-rule px-4 py-2 text-soft">
         <span>{timeOf(first)} 第一則</span>
         <span>現在 {timeOf(now)}</span>
       </p>

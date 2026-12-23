@@ -11,66 +11,59 @@ export function PartsTable() {
   return (
     <main className="page">
       <PageBar title="零件庫存" hint="師傅確認備料後才會保留。" />
-      <div className="mt-4 grid gap-3">
+      <div className="grid gap-3">
         {restock.error && <Notice tone="alarm">{restock.error.message}</Notice>}
         {!shop.data ? (
           <LoadState error={shop.error} onRetry={() => shop.refetch()} label="庫存" />
         ) : (
-          <div className="panel">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  <th className="th max-sm:hidden">料號</th>
-                  <th className="th">零件</th>
-                  <th className="th text-right">可用</th>
-                  <th className="th text-right max-sm:hidden">已保留</th>
-                  <th className="th text-right max-sm:hidden">現有</th>
-                  <th className="th max-sm:hidden">保留給</th>
-                  <th className="th">等料事件</th>
-                  <th className="th text-right">展示用</th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr:nth-child(odd)]:bg-tray">
-                {shop.data.stock.map((p) => {
-                  // 補足後仍要留著，值班人員才找得到要去哪一件放行。
-                  const waiting = shop.data.incidents.filter(
-                    (i) => i.status === "short" && i.parts.some((x) => x.sku === p.sku && x.kind === "must"),
-                  );
-                  const enough = waiting.some((i) => i.parts.some((x) => x.sku === p.sku && x.qty <= p.available));
-                  return (
-                    <tr key={p.sku}>
-                      <td className="td text-xs text-soft max-sm:hidden">{p.sku}</td>
-                      <td className="td font-medium">{p.name}</td>
-                      <td className={`td text-right font-medium tabular-nums ${p.available === 0 ? "text-alarm" : ""}`}>{p.available}</td>
-                      <td className="td text-right tabular-nums max-sm:hidden">{p.reserved}</td>
-                      <td className="td text-right tabular-nums max-sm:hidden">{p.onHand}</td>
-                      <td className="td max-sm:hidden"><IncidentLinks ids={p.heldBy} /></td>
-                      <td className="td">
-                        <IncidentLinks ids={waiting.map((i) => i.id)} />
-                        {enough && <span className="text-xs font-medium text-calm">已補足</span>}
-                      </td>
-                      <td className="td text-right">
-                        <button type="button" className="link whitespace-nowrap" disabled={restock.isPending} onClick={() => restock.mutate(p.sku)} aria-label={`模擬補貨：${p.name} 加 1`}>
-                          補貨 ＋1
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="group-list">
+            {shop.data.stock.map((p) => {
+              // 補足後仍要留著，值班人員才找得到要去哪一件放行。
+              const waiting = shop.data.incidents.filter(
+                (i) => i.status === "short" && i.parts.some((x) => x.sku === p.sku && x.kind === "must"),
+              );
+              const enough = waiting.some((i) => i.parts.some((x) => x.sku === p.sku && x.qty <= p.available));
+              return (
+                <li key={p.sku} className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{p.name}</p>
+                      <p className="text-xs text-soft tabular-nums">{p.sku}・現有 {p.onHand}・已保留 {p.reserved}</p>
+                    </div>
+                    <p className="shrink-0 text-right">
+                      <span className={`block text-2xl leading-tight font-semibold tabular-nums ${p.available === 0 ? "text-alarm" : ""}`}>{p.available}</span>
+                      <span className="block text-[0.6875rem] text-soft">可用</span>
+                    </p>
+                    <button type="button" className="btn-quiet shrink-0 px-3" disabled={restock.isPending} onClick={() => restock.mutate(p.sku)} aria-label={`模擬補貨：${p.name} 加 1`}>
+                      ＋1
+                    </button>
+                  </div>
+                  {(p.heldBy.length > 0 || waiting.length > 0) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 text-xs text-soft">
+                      {p.heldBy.length > 0 && <span className="flex items-center gap-1.5">保留給<IncidentLinks ids={p.heldBy} /></span>}
+                      {waiting.length > 0 && (
+                        <span className="flex items-center gap-1.5">
+                          等料<IncidentLinks ids={waiting.map((i) => i.id)} />
+                          {enough && <span className="font-semibold text-calm">已補足</span>}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
+        <p className="px-1 text-xs text-soft">＋1 是展示用的模擬補貨。</p>
       </div>
     </main>
   );
 }
 
 function IncidentLinks({ ids }: { ids: string[] }) {
-  if (ids.length === 0) return <span className="text-soft">—</span>;
   return (
-    <span className="flex flex-wrap gap-x-3">
-      {ids.map((id) => <Link key={id} href={`?incident=${id}`} className="link text-xs">{id}</Link>)}
+    <span className="flex flex-wrap gap-x-2">
+      {ids.map((id) => <Link key={id} href={`?incident=${id}`} className="link min-h-8 text-xs">{id}</Link>)}
     </span>
   );
 }

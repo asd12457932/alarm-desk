@@ -3,13 +3,13 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-canvas: #f3f3f4;
-  --color-tray: #f7f7f8;
+  --color-canvas: #f2f2f4;
+  --color-tray: #f6f6f7;
   --color-steel: #e9e9eb;
-  --color-rule: #e3e3e6;
+  --color-rule: #e6e6e9;
   --color-edge: #8a8a90;
   --color-ink: #161618;
-  --color-soft: #5d5d64;
+  --color-soft: #6a6a71;
   /* 品牌紅只用在標誌、目前頁面與連結；主要按鈕用墨黑，避免跟告警混淆 */
   --color-brand: #c5161d;
   --color-blush: #fdebea;
@@ -24,6 +24,7 @@
   --color-sky: #1f54ad;
   --color-sky-bg: #e2ecfd;
   --font-sans: "Manrope Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --container-app: 30rem;
 }
 
 body {
@@ -32,41 +33,43 @@ body {
   line-height: 1.55;
   /* Manrope 的空格偏窄，中文夾數字時會黏在一起 */
   word-spacing: 0.12em;
+  -webkit-tap-highlight-color: transparent;
 }
 
-:focus-visible {
+:focus-visible:not([tabindex="-1"]) {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
 @utility page {
-  @apply min-w-0 px-4 py-4 lg:py-6 lg:pr-6 lg:pl-2;
+  @apply min-w-0 px-4 pt-1 pb-6;
 }
 @utility panel {
-  @apply rounded-2xl bg-white p-4 lg:p-5;
+  @apply rounded-2xl bg-white p-4;
+}
+/* 分組清單：白底圓角，列與列之間用細線分隔。 */
+@utility group-list {
+  @apply divide-y divide-rule overflow-hidden rounded-2xl bg-white;
+}
+@utility row {
+  @apply flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left;
 }
 
-/* 手機維持 44px 觸控高度。 */
+/* 觸控高度 44px。 */
 @utility btn {
-  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-10;
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility btn-main {
-  @apply btn bg-ink text-white hover:bg-soft;
+  @apply btn bg-ink text-white active:bg-soft;
 }
 @utility btn-quiet {
-  @apply btn bg-steel text-ink hover:bg-rule;
+  @apply btn bg-steel text-ink active:bg-rule;
 }
 @utility link {
-  @apply inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-brand underline-offset-4 hover:underline disabled:opacity-50 lg:min-h-8;
+  @apply inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-brand underline-offset-4 hover:underline disabled:opacity-50;
 }
 @utility field {
-  @apply min-h-11 w-full rounded-xl border border-edge bg-white px-3 py-1.5 text-base aria-invalid:border-alarm lg:min-h-10 lg:text-sm;
-}
-@utility th {
-  @apply px-3 py-2 text-left text-xs font-normal whitespace-nowrap text-soft;
-}
-@utility td {
-  @apply px-3 py-2.5 align-middle first:rounded-l-xl last:rounded-r-xl;
+  @apply min-h-11 w-full rounded-xl border border-rule bg-white px-3 py-1.5 text-base aria-invalid:border-alarm;
 }
 
 /* 階段列：箭頭代表事件往右走。 */
@@ -88,6 +91,30 @@ body {
   background-position: -1px -1px;
 }
 
+/* 事件詳情從底部滑上來。 */
+dialog.sheet[open] {
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+dialog.sheet[open]::backdrop {
+  animation: fade-in 0.32s ease-out;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open],
+  dialog.sheet[open]::backdrop {
+    animation: none;
+  }
+}
+
 dialog::backdrop {
-  background: rgb(22 22 24 / 0.45);
+  background: rgb(22 22 24 / 0.4);
 }
