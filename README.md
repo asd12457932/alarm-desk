@@ -91,4 +91,4 @@ pnpm check:security   # 需先啟動服務，會還原示範資料
 
 下一步：匯入真實告警檔案驗證合併規則、串接真實模型、加入登入與資料庫。
 
-資安與 AI 協作紀錄見 [docs/security-and-ai.md](docs/security-and-ai.md)。
+成果展示見 [docs/demo.md](docs/demo.md)，資安與 AI 協作紀錄見 [docs/security-and-ai.md](docs/security-and-ai.md)。
