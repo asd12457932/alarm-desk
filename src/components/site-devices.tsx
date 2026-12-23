@@ -21,7 +21,7 @@ export function SiteDevices({ alarms }: { alarms: Alarm[] }) {
     active.filter((a) => a.deviceId === d.id).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))[0] as Alarm | undefined;
 
   return (
-    <ul className="grid gap-3">
+    <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
       {SITES.map((site) => {
         const devices = DEVICES.filter((d) => d.siteId === site.id);
         const gateway = devices.find((d) => d.gatewayId === null)!;

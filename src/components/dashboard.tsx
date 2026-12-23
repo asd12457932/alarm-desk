@@ -11,7 +11,7 @@ import { Chevron, PageBar, Section } from "./app-shell";
 import { Icon } from "./icon";
 import { IncidentCard } from "./incident-card";
 import { SiteDevices } from "./site-devices";
-import { LoadState, Notice, StatusTag, timeOf } from "./ui";
+import { AlarmDot, LoadState, Notice, StatusTag, timeOf } from "./ui";
 
 export function Dashboard() {
   const shop = useShop();
@@ -37,13 +37,14 @@ export function Dashboard() {
         </button>
       </PageBar>
 
-      <div className="grid gap-3">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch lg:gap-4">
         {/* 背景更新失敗時資料可能過期，不能讓人以為現場沒事。 */}
-        {shop.isRefetchError && <Notice tone="alarm">無法更新告警，畫面可能不是最新狀態。{shop.error.message}</Notice>}
-        {simulate.error && <Notice tone="alarm">{simulate.error.message}</Notice>}
+        {shop.isRefetchError && <div className="lg:col-span-2"><Notice tone="alarm">無法更新告警，畫面可能不是最新狀態。{shop.error.message}</Notice></div>}
+        {simulate.error && <div className="lg:col-span-2"><Notice tone="alarm">{simulate.error.message}</Notice></div>}
         <Intake incidents={sorted} data={shop.data} />
 
-        <dl className="grid grid-cols-4 divide-x divide-rule rounded-2xl bg-white py-3 text-center">
+        {/* 桌機放在告警條右邊，排成 2×2。 */}
+        <dl className="grid grid-cols-4 divide-x divide-rule rounded-2xl bg-white py-3 text-center lg:grid-cols-2 lg:content-center lg:gap-y-6 lg:py-6 lg:[&>:nth-child(2)]:border-e-0">
           <Stat label="待判斷" value={triage.length} strong={triage.length > 0} />
           <Stat label="停發 kW" value={stoppedKw(alarms)} strong={stoppedKw(alarms) > 0} />
           <Stat label="處理中" value={count("prep", "short", "go")} />
@@ -51,6 +52,7 @@ export function Dashboard() {
         </dl>
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <Section id="triage" title="待判斷" aside={`${triage.length} 件`}>
         {triage.length > 3 && (
           <label className="relative mb-3 block">
@@ -72,6 +74,7 @@ export function Dashboard() {
       <Section id="all" title="全部事件" aside="影響大的在前">
         <IncidentList incidents={sorted} data={shop.data} />
       </Section>
+      </div>
 
       <Section id="devices" title="案場設備">
         <SiteDevices alarms={alarms} />
@@ -81,8 +84,8 @@ export function Dashboard() {
 }
 
 /**
- * 整個產品在做的事：一根刻度是一則告警，同一組是被合併成的同一件事。
- * 點一組就開啟那件事。
+ * 整個產品在做的事：一個圓點是一則告警，一張小卡是被合併成的同一件事。
+ * 卡片上方先講讀法，不靠使用者自己猜；點一張卡就開啟那件事。
  */
 function Intake({ incidents, data }: { incidents: Incident[]; data: ShopView }) {
   return (
@@ -92,7 +95,9 @@ function Intake({ incidents, data }: { incidents: Incident[]; data: ShopView }) 
         <svg aria-hidden viewBox="0 0 24 12" className="h-3 w-6 self-center text-edge" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 6h19M16 1.5L21 6l-5 4.5" /></svg>
         <span><strong className="text-3xl font-bold tracking-tight text-ink tabular-nums">{incidents.length}</strong> 件事</span>
       </h2>
-      <ul className="mt-4 flex flex-wrap items-end gap-x-2 gap-y-3">
+      <Legend />
+      {/* 卡片撐滿整列：手機固定 4 欄，桌機每張至少 9rem，依寬度自動排。 */}
+      <ul className="mt-3 grid grid-cols-4 gap-1.5 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:gap-2.5">
         {incidents.map((i) => {
           const alarms = alarmsOf(data, i.id);
           const open = alarms.filter((a) => a.clearedAt === null).length;
@@ -103,25 +108,42 @@ function Intake({ incidents, data }: { incidents: Incident[]; data: ShopView }) 
                 aria-haspopup="dialog"
                 aria-label={`${i.id} ${siteName(i.siteId)}：${alarms.length} 則告警，${open} 則未恢復`}
                 onClick={() => openIncident(i.id)}
-                className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-xl px-2 pt-2 pb-1.5 active:bg-steel ${i.status === "triage" ? "bg-blush" : "bg-tray"}`}
+                className={`flex h-full min-h-22 w-full cursor-pointer flex-col items-start gap-2 rounded-xl px-2.5 py-2.5 lg:min-h-28 lg:gap-2.5 lg:px-4 lg:py-3.5 text-left active:bg-steel lg:hover:ring-1 lg:hover:ring-rule ${i.status === "triage" ? "bg-blush" : "bg-tray"}`}
               >
-                <span aria-hidden className="flex gap-[3px]">
-                  {alarms.slice(0, 16).map((a) => (
-                    <span key={a.id} className={`h-8 w-1.5 rounded-full border-[1.5px] ${a.clearedAt === null ? "border-alarm bg-alarm" : "border-calm"}`} />
-                  ))}
+                <span aria-hidden className={`text-xs leading-none tabular-nums lg:text-sm ${i.status === "triage" ? "font-semibold text-brand" : "text-soft"}`}>{i.id}</span>
+                <span aria-hidden className="grid grid-cols-[repeat(5,0.5rem)] gap-1 lg:grid-cols-[repeat(5,0.75rem)] lg:gap-1.5">
+                  {alarms.slice(0, 15).map((a) => <AlarmDot key={a.id} active={a.clearedAt === null} className="size-2 lg:size-3" />)}
                 </span>
-                <span aria-hidden className={`text-[0.6875rem] leading-none tabular-nums ${i.status === "triage" ? "font-semibold text-brand" : "text-soft"}`}>{i.id}</span>
+                <span aria-hidden className="mt-auto text-[0.6875rem] leading-none text-soft tabular-nums lg:text-xs">{alarms.length} 則</span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">
-        <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full bg-alarm" />未恢復</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-1.5 rounded-full border-[1.5px] border-calm" />已恢復</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-blush" />待判斷</span>
-      </p>
     </section>
+  );
+}
+
+/** 讀法：一張示意小卡標出「編號＝一件事、圓點＝一則告警」，右邊是顏色說明。 */
+function Legend() {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-dashed border-rule px-3 py-2.5 text-xs text-soft">
+      <span className="flex items-center gap-2.5">
+        <span aria-hidden className="flex flex-col gap-1 rounded-lg bg-tray px-2 py-1.5">
+          <span className="text-[0.625rem] leading-none">E-000</span>
+          <span className="flex gap-1"><AlarmDot active /><AlarmDot active /><AlarmDot active={false} /></span>
+        </span>
+        <span className="leading-snug">
+          <span className="block"><strong className="font-semibold text-ink">一張卡＝一件事</strong>，同源告警已合併</span>
+          <span className="block"><strong className="font-semibold text-ink">一個圓點＝一則告警</strong></span>
+        </span>
+      </span>
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="flex items-center gap-1.5"><AlarmDot active />未恢復</span>
+        <span className="flex items-center gap-1.5"><AlarmDot active={false} />已恢復</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-blush" />粉底＝待判斷</span>
+      </span>
+    </div>
   );
 }
 
@@ -129,7 +151,7 @@ function Stat({ label, value, strong = false }: { label: string; value: number; 
   return (
     <div className="flex flex-col-reverse">
       <dt className="text-xs text-soft">{label}</dt>
-      <dd className={`text-2xl leading-tight font-semibold tabular-nums ${strong ? "text-brand" : ""}`}>{value}</dd>
+      <dd className={`text-2xl leading-tight lg:text-3xl font-semibold tabular-nums ${strong ? "text-brand" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -142,7 +164,7 @@ function IncidentList({ incidents, data }: { incidents: Incident[]; data: ShopVi
         const who = technicianOf(i.technicianId)?.name;
         return (
           <li key={i.id}>
-            <button type="button" aria-haspopup="dialog" className="row cursor-pointer active:bg-tray" onClick={() => openIncident(i.id)}>
+            <button type="button" aria-haspopup="dialog" className="row cursor-pointer active:bg-tray lg:hover:bg-tray" onClick={() => openIncident(i.id)}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{incidentTitle(i, alarms)}</span>
                 <span className="block truncate text-xs text-soft">

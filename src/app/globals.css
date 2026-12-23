@@ -42,7 +42,7 @@ body {
 }
 
 @utility page {
-  @apply min-w-0 px-4 pt-1 pb-6;
+  @apply min-w-0 px-4 pt-1 pb-6 lg:px-0 lg:pt-0;
 }
 @utility panel {
   @apply rounded-2xl bg-white p-4;
@@ -106,6 +106,17 @@ dialog.sheet[open]::backdrop {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+/* 桌機改成從右邊滑出的側欄。 */
+@media (width >= 64rem) {
+  dialog.sheet[open] {
+    animation-name: sheet-left;
+  }
+}
+@keyframes sheet-left {
+  from {
+    transform: translateX(100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

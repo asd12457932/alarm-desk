@@ -34,7 +34,7 @@ const TONE = {
 export type Tone = keyof typeof TONE;
 
 export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[tone]}`}>{children}</span>;
+  return <span className={`inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[tone]}`}>{children}</span>;
 }
 
 const STATUS: Record<IncidentStatus, [label: string, tone: Tone]> = {
@@ -61,14 +61,16 @@ export function ImpactTag({ alarms }: { alarms: Alarm[] }) {
   return <Pill tone={({ loss: "pink", unknown: "yellow", watch: "gray" } as const)[impact.level]}>{impact.text}</Pill>;
 }
 
-/** 一格代表一則告警：紅色未恢復，綠色空心已恢復。 */
+/** 一個圓點代表一則告警：紅色實心未恢復，綠色空心已恢復。全站同一個記號。 */
+export function AlarmDot({ active, className = "size-2" }: { active: boolean; className?: string }) {
+  return <span aria-hidden className={`inline-block shrink-0 rounded-full border-[1.5px] ${active ? "border-alarm bg-alarm" : "border-calm bg-white"} ${className}`} />;
+}
+
 export function Ticks({ alarms }: { alarms: Alarm[] }) {
   const cleared = alarms.filter((a) => a.clearedAt !== null).length;
   return (
-    <span role="img" aria-label={`${alarms.length} 則告警，${cleared} 則已恢復`} className="inline-flex items-center gap-[3px]">
-      {alarms.slice(0, 16).map((a) => (
-        <span key={a.id} className={`h-3.5 w-[5px] rounded-full border ${a.clearedAt === null ? "border-alarm bg-alarm" : "border-calm"}`} />
-      ))}
+    <span role="img" aria-label={`${alarms.length} 則告警，${cleared} 則已恢復`} className="inline-flex flex-wrap items-center gap-1">
+      {alarms.slice(0, 16).map((a) => <AlarmDot key={a.id} active={a.clearedAt === null} />)}
     </span>
   );
 }

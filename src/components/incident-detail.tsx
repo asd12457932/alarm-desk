@@ -57,10 +57,10 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
       aria-labelledby="incident-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      className="sheet mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-app overflow-y-auto overscroll-contain rounded-t-3xl bg-canvas p-0 text-ink"
+      className="sheet mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-app overflow-y-auto overscroll-contain rounded-t-3xl bg-canvas p-0 text-ink lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-xl lg:rounded-none lg:rounded-l-3xl"
     >
-      <div className="sticky top-0 z-10 bg-canvas/90 px-4 pt-2 backdrop-blur-md">
-        <span aria-hidden className="mx-auto block h-1.5 w-10 rounded-full bg-rule" />
+      <div className="sticky top-0 z-10 bg-canvas/90 px-4 pt-2 backdrop-blur-md lg:px-6 lg:pt-4">
+        <span aria-hidden className="mx-auto block h-1.5 w-10 rounded-full bg-rule lg:hidden" />
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-sm"><span className="text-soft tabular-nums">{incident.id}</span><StatusTag status={incident.status} /></p>
           <button type="button" aria-label="關閉事件" className="btn -mr-1.5 size-11 rounded-full px-0 active:bg-steel" onClick={() => ref.current?.close()}>
@@ -71,7 +71,7 @@ export function IncidentDetail({ incident, alarms, stock, now, onClose }: {
         </div>
       </div>
 
-      <div className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:px-6">
         <p className="text-sm text-soft">{site?.name}</p>
         <h2 id="incident-title" tabIndex={-1} className="outline-none text-2xl leading-tight font-bold tracking-tight break-words">{incidentTitle(incident, alarms)}</h2>
         <p className="mt-2"><ImpactTag alarms={alarms} /></p>

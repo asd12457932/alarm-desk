@@ -31,7 +31,7 @@ export function TechTasks() {
       {!shop.data ? (
         <LoadState error={shop.error} onRetry={() => shop.refetch()} label="任務" />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start xl:grid-cols-3">
           {open.map((i) => (
             // 狀態改變時重新掛載，讓備料與回報表單從最新資料開始。
             <TaskCard key={`${i.id}-${i.status}`} incident={i} alarms={alarmsOf(shop.data, i.id)} stock={shop.data.stock} user={user} />
